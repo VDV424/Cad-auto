@@ -1,0 +1,5 @@
+# Reviewers matching directories
+*       @varun
+/app/vision/    @varun
+/app/geometry/  @varun
+/app/cad/       @varun
