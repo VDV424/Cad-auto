@@ -1,0 +1,5 @@
+-r requirements-core.txt
+
+# CadQuery is required for true STEP/STL solid export. Without it, the app still
+# produces an editable CadQuery script and reports that mesh exports are unavailable.
+cadquery>=2.4.0 ; python_version < "3.12"

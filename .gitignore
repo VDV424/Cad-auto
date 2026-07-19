@@ -1,0 +1,10 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+data/uploads/
+data/outputs/
+data/cache/

@@ -1,0 +1,21 @@
+services:
+  cad-agent:
+    build: .
+    image: cad-engineering-agent:latest
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - cad-agent-data:/workspace/data
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+      DEBUG: "false"
+      OCR_ENGINE: tesseract
+      TESSERACT_CMD: tesseract
+      DEFAULT_DEVICE: cpu
+      USE_LOCAL_INFERENCE: "false"
+      CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+    restart: unless-stopped
+
+volumes:
+  cad-agent-data:

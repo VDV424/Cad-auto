@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered platform that converts engineering blueprints and sketches into fully editable, parametric 3D CAD models with CadQuery, STEP, and STL export.">
+    <title>AI CAD Engineering Design Agent</title>
+    <!-- Outfit & JetBrains Mono Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Three.js and loaders -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header" role="banner">
+            <div class="logo">
+                <h1 style="font-size: inherit; font-weight: inherit; margin: 0; display: inline;">
+                    <span class="logo-accent">ANTIGRAVITY</span> CAD AGENT
+                </h1>
+            </div>
+            <div class="status-bar" role="status" aria-label="System status">
+                <span class="status-indicator online" aria-hidden="true"></span>
+                <span class="status-text">Core System: Active</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="workspace" role="main">
+            <!-- Left Panel: Chat & Logs -->
+            <section class="panel left-panel" role="complementary" aria-label="Design assistant and logs">
+                <div class="panel-header">
+                    <h2>Design Assistant</h2>
+                </div>
+                <!-- Chat View -->
+                <div class="chat-container">
+                    <div class="chat-messages" id="chat-messages" role="log" aria-label="Chat messages" aria-live="polite">
+                        <!-- Message templates populated by script -->
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chat-input" placeholder="Type prompt or engineering query..." aria-label="Chat message input" />
+                        <button id="btn-send" aria-label="Send message">Send</button>
+                    </div>
+                </div>
+                
+                <!-- Terminal Output Log -->
+                <div class="terminal-container">
+                    <div class="panel-header compact">
+                        <h3>Pipeline Log Output</h3>
+                    </div>
+                    <div class="terminal" id="terminal-logs" role="log" aria-label="Pipeline log output" aria-live="polite">
+                        <span class="log-line system">[system] Ready for file uploads.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Center Panel: Split 2D & 3D Viewers -->
+            <section class="panel center-panel">
+                <div class="split-view">
+                    <!-- Top: Blueprint Canvas -->
+                    <div class="split-pane top-pane">
+                        <div class="panel-header pane-header">
+                            <h2>2D Blueprint / Drawing Viewer</h2>
+                            <div class="pane-controls">
+                                <label class="upload-btn">
+                                    Upload Blueprint
+                                    <input type="file" id="file-upload" accept=".png,.jpg,.jpeg" style="display:none;" />
+                                </label>
+                            </div>
+                        </div>
+                        <div class="viewer-container image-viewer" id="blueprint-viewer">
+                            <div class="upload-placeholder" id="upload-prompt">
+                                <p>Drag and drop a blueprint image here or click Upload</p>
+                                <span class="subtext">Supports PNG and JPEG up to 25 MB</span>
+                            </div>
+                            <img id="blueprint-img" src="" style="display: none;" />
+                            <canvas id="blueprint-overlay" style="display: none;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Bottom: Three.js 3D Solid Viewer -->
+                    <div class="split-pane bottom-pane">
+                        <div class="panel-header pane-header">
+                            <h2>3D Parametric CAD Viewport</h2>
+                            <div class="pane-controls">
+                                <button id="btn-reset-cam" class="icon-btn">Reset View</button>
+                            </div>
+                        </div>
+                        <div class="viewer-container 3d-viewer" id="3d-viewport">
+                            <!-- Three.js Canvas mounts here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Feature Tree & Parameters -->
+            <section class="panel right-panel">
+                <!-- Feature Tree -->
+                <div class="feature-tree-container">
+                    <div class="panel-header">
+                        <h2>CAD Feature Tree</h2>
+                    </div>
+                    <div class="tree-content" id="feature-tree">
+                        <div class="tree-item disabled">No model generated.</div>
+                    </div>
+                </div>
+
+                <!-- Properties Inspector -->
+                <div class="properties-container">
+                    <div class="panel-header">
+                        <h2>Properties Inspector</h2>
+                    </div>
+                    <div class="properties-content" id="properties-panel">
+                        <div class="prop-row empty">Select a node from the feature tree.</div>
+                    </div>
+                </div>
+
+                <!-- Export Wizard -->
+                <div class="export-container">
+                    <div class="panel-header">
+                        <h2>Export Wizard</h2>
+                    </div>
+                    <div class="export-options">
+                        <select id="export-format">
+                            <option value="py">CadQuery Script (.py)</option>
+                        </select>
+                        <button id="btn-export" class="primary-btn">Download CAD Model</button>
+                    </div>
+                </div>
+
+                <!-- AutoCAD Desktop Integration -->
+                <div class="export-container" style="border-top: 1px solid var(--border-color);">
+                    <div class="panel-header">
+                        <h2>AutoCAD Integration</h2>
+                    </div>
+                    <div class="export-options">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                            <span style="font-size: 12px; color: var(--text-secondary);">Direct COM Status:</span>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span class="status-indicator" id="autocad-indicator" style="background-color: var(--text-muted); box-shadow: none;"></span>
+                                <span id="autocad-status-text" style="font-size: 11px; color: var(--text-muted);">Disconnected</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="btn-connect-autocad" style="flex: 1; padding: 6px; font-size: 11px; background: var(--bg-input); border: 1px solid var(--border-color);">Connect AutoCAD</button>
+                            <button id="btn-sync-autocad" style="flex: 1; padding: 6px; font-size: 11px;" disabled>Sync Drawing</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cloud analysis settings -->
+                <div class="export-container" style="border-top: 1px solid var(--border-color); margin-bottom: 20px;">
+                    <div class="panel-header">
+                        <h2>Cloud Analysis</h2>
+                    </div>
+                    <div class="export-options cloud-options">
+                        <label class="toggle-row" for="enable-vlm">
+                            <input type="checkbox" id="enable-vlm" />
+                            <span>Use one budgeted VLM analysis pass</span>
+                        </label>
+                        <p class="setting-note">Keys stay on the server through environment configuration. Local vision runs by default.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="viewer.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
