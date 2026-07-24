@@ -101,6 +101,10 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(script_export.status_code, 200)
         self.assertIn("import cadquery as cq", script_export.text)
 
+        stl_export = self.client.get(f"/api/export/{job_id}/stl")
+        self.assertEqual(stl_export.status_code, 200)
+        self.assertIn("solid workpiece", stl_export.text)
+
         unavailable_export = self.client.get(f"/api/export/{job_id}/iges")
         self.assertEqual(unavailable_export.status_code, 409)
 

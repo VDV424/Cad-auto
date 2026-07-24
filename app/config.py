@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     MAX_IMAGE_PIXELS: int = 20_000_000
     MAX_CONCURRENT_JOBS: int = 1
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 60
+    MAX_WEBSOCKET_CONNECTIONS: int = 100
     API_AUTH_TOKEN: str = ""
     DATABASE_PATH: Path = _BASE_DIR / "data" / "cache" / "jobs.sqlite3"
 

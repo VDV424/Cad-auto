@@ -35,6 +35,8 @@ class AnnotationParser:
         if scale_match:
             numerator = float(scale_match.group(1))
             denominator = float(scale_match.group(2))
+            if denominator == 0:
+                denominator = 1.0
             return {
                 "category": "scale",
                 "text": text,
@@ -42,6 +44,11 @@ class AnnotationParser:
                 "ratio": f"{int(numerator)}:{int(denominator)}",
             }
 
+        # TOLERANCE_PATTERN groups:
+        # Group 1: Nominal value
+        # Group 2: Upper tolerance (asymmetric, e.g. +0.5)
+        # Group 3: Lower tolerance (asymmetric, e.g. -0.3)
+        # Group 4: Symmetric tolerance (e.g. ±0.1)
         tolerance_match = self.TOLERANCE_PATTERN.search(compact)
         if tolerance_match:
             upper = float(tolerance_match.group(2) or tolerance_match.group(4))

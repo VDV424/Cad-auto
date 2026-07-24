@@ -62,7 +62,7 @@ class AssemblyManager:
     def parse_text_for_fasteners(self, ocr_results: List[Dict[str, Any]]) -> None:
         """Heuristically scan drawing text labels to detect standard hardware items."""
         for token in ocr_results:
-            text = token.get("text", "")
+            text = token.get("text", "") if isinstance(token, dict) else str(token)
             
             # Simple text parsing mapping
             text_lower = text.lower()

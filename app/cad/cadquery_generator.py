@@ -50,8 +50,8 @@ class CadQueryGenerator:
             hole_type = hole.get("type", "simple_hole")
             plane = workpiece.faces(">Z").workplane().center(hole_x, hole_y)
             if hole_type in {"counterbore_hole", "threaded_or_counterbore_hole"}:
-                inner_radius = max(self._finite(hole["inner_radius"], "inner hole radius"), 0.01)
-                outer_radius = max(self._finite(hole["outer_radius"], "outer hole radius"), inner_radius)
+                inner_radius = max(self._finite(hole.get("inner_radius", hole.get("radius", 5.0)), "inner hole radius"), 0.01)
+                outer_radius = max(self._finite(hole.get("outer_radius", inner_radius * 1.5), "outer hole radius"), inner_radius)
                 workpiece = plane.cboreHole(
                     inner_radius * 2,
                     outer_radius * 2,
@@ -90,8 +90,8 @@ class CadQueryGenerator:
             hole_y = self._finite(hole["center"][1], "hole y") - center_y
             hole_type = hole.get("type", "simple_hole")
             if hole_type in {"counterbore_hole", "threaded_or_counterbore_hole"}:
-                inner_radius = max(self._finite(hole["inner_radius"], "inner hole radius"), 0.01)
-                outer_radius = max(self._finite(hole["outer_radius"], "outer hole radius"), inner_radius)
+                inner_radius = max(self._finite(hole.get("inner_radius", hole.get("radius", 5.0)), "inner hole radius"), 0.01)
+                outer_radius = max(self._finite(hole.get("outer_radius", inner_radius * 1.5), "outer hole radius"), inner_radius)
                 lines.append(
                     "workpiece = workpiece.faces('>Z').workplane()"
                     f".center({hole_x:.2f}, {hole_y:.2f}).cboreHole({inner_radius * 2:.2f}, "
@@ -114,5 +114,11 @@ class CadQueryGenerator:
             length = sum(self._finite(c["length"], "chamfer length") for c in chamfers) / len(chamfers)
             lines.append(f"workpiece = workpiece.edges('>Z').chamfer({length:.2f})")
 
-        lines.extend(["", "show_object = workpiece"])
+        lines.extend([
+            "",
+            "try:",
+            "    show_object(workpiece)",
+            "except NameError:",
+            "    pass"
+        ])
         return "\n".join(lines)

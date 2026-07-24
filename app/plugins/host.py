@@ -1,6 +1,7 @@
 import logging
 from typing import List, Dict, Any
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from app.config import settings
 
 logger = logging.getLogger("cad-automation.plugins")
 
@@ -14,6 +15,9 @@ class PluginConnectionManager:
         self.active_connections: List[WebSocket] = []
 
     async def connect(self, websocket: WebSocket):
+        if len(self.active_connections) >= settings.MAX_WEBSOCKET_CONNECTIONS:
+            await websocket.close(code=1008)
+            raise WebSocketDisconnect()
         await websocket.accept()
         self.active_connections.append(websocket)
         logger.info("CAD plugin connected. Active plugins: %s", len(self.active_connections))

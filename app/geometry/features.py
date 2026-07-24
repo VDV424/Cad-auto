@@ -34,7 +34,7 @@ class FeatureDetector:
                     concentric.append((idx2, c2))
             
             if concentric:
-                # Concentric circles indicate counterbore, countersink, or threaded hole
+                # Note: Maps smallest circle to inner_radius and largest to outer_radius (2-step counterbore)
                 outer_idx, outer_circle = concentric[-1] # Largest circle
                 holes.append({
                     "type": "counterbore_hole",
@@ -44,7 +44,8 @@ class FeatureDetector:
                     "is_threaded": False,
                 })
                 used_indices.add(idx1)
-                used_indices.add(outer_idx)
+                for conc_idx, _ in concentric:
+                    used_indices.add(conc_idx)
             else:
                 # Simple hole
                 holes.append({

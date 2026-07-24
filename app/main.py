@@ -44,7 +44,11 @@ class ApiSecurityMiddleware(BaseHTTPMiddleware):
         if not request.url.path.startswith("/api/"):
             return False
 
-        client = request.client.host if request.client else "unknown"
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            client = forwarded.split(",")[0].strip()
+        else:
+            client = request.client.host if request.client else "unknown"
         now = time.monotonic()
         with self._lock:
             # Periodic eviction of stale client entries to bound memory
@@ -117,13 +121,14 @@ def validate_uploaded_image(file_path: Path) -> None:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(file_path) as image:
+                image.verify()
+            with Image.open(file_path) as image:
                 if image.format not in {"PNG", "JPEG"}:
                     raise ValueError("Only PNG and JPEG image data is supported")
                 if image.width < 16 or image.height < 16:
                     raise ValueError("Image dimensions must be at least 16 by 16 pixels")
                 if image.width * image.height > settings.MAX_IMAGE_PIXELS:
                     raise ValueError(f"Image exceeds the {settings.MAX_IMAGE_PIXELS:,} pixel limit")
-                image.verify()
     except (UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning, OSError) as exc:
         raise ValueError("The upload is not a readable PNG or JPEG image") from exc
 
@@ -261,8 +266,8 @@ def export_file(job_id: str, file_format: str):
     # Guard against path traversal: the export must reside under OUTPUT_DIR
     try:
         path.relative_to(settings.OUTPUT_DIR.resolve())
-    except ValueError:
-        raise HTTPException(status_code=403, detail="Access denied")
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail="Access denied") from exc
 
     if not path.is_file():
         raise HTTPException(status_code=410, detail="The generated export is no longer available")
@@ -276,6 +281,9 @@ class ConnectionManager:
         self.active_connections: List[WebSocket] = []
 
     async def connect(self, websocket: WebSocket):
+        if len(self.active_connections) >= settings.MAX_WEBSOCKET_CONNECTIONS:
+            await websocket.close(code=1008)
+            raise WebSocketDisconnect()
         await websocket.accept()
         self.active_connections.append(websocket)
 

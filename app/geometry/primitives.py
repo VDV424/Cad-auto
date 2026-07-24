@@ -50,16 +50,20 @@ class PrimitiveExtractor:
 
     def extract_lines(self, binary_image: np.ndarray, min_length: int = 20, max_gap: int = 10) -> List[LineSegment]:
         """Detect line segments using HoughLinesP."""
+        if len(binary_image.shape) == 3:
+            binary_image = cv2.cvtColor(binary_image, cv2.COLOR_BGR2GRAY)
         lines = cv2.HoughLinesP(binary_image, 1, np.pi / 180, threshold=50, minLineLength=min_length, maxLineGap=max_gap)
         extracted = []
         if lines is not None:
             for line in lines:
-                x1, y1, x2, y2 = line[0]
+                x1, y1, x2, y2 = line.ravel()[:4]
                 extracted.append(LineSegment(float(x1), float(y1), float(x2), float(y2)))
         return extracted
 
     def extract_circles_and_arcs(self, binary_image: np.ndarray) -> Tuple[List[Circle], List[Arc]]:
         """Detect circles using HoughCircles, and fit circles/arcs on remaining contours."""
+        if len(binary_image.shape) == 3:
+            binary_image = cv2.cvtColor(binary_image, cv2.COLOR_BGR2GRAY)
         circles_extracted = []
         arcs_extracted = []
         

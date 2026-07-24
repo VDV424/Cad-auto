@@ -16,7 +16,7 @@ class BlueprintDeskewer:
 
         angles = []
         for line in lines:
-            x1, y1, x2, y2 = line[0]
+            x1, y1, x2, y2 = line.ravel()[:4]
             angle = np.arctan2(y2 - y1, x2 - x1) * 180 / np.pi
             
             # Filter for lines that are close to horizontal or vertical
@@ -107,11 +107,11 @@ class BlueprintDeskewer:
         # Compute width and height of new warped image
         width_a = np.sqrt(((br[0] - bl[0]) ** 2) + ((br[1] - bl[1]) ** 2))
         width_b = np.sqrt(((tr[0] - tl[0]) ** 2) + ((tr[1] - tl[1]) ** 2))
-        max_width = max(int(width_a), int(width_b))
+        max_width = max(int(width_a), int(width_b), 1)
         
         height_a = np.sqrt(((tr[0] - br[0]) ** 2) + ((tr[1] - br[1]) ** 2))
         height_b = np.sqrt(((tl[0] - bl[0]) ** 2) + ((tl[1] - bl[1]) ** 2))
-        max_height = max(int(height_a), int(height_b))
+        max_height = max(int(height_a), int(height_b), 1)
         
         dst = np.array([
             [0, 0],

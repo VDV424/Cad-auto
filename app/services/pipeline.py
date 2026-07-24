@@ -96,11 +96,17 @@ def _generate_solid_exports(
             path = Path(CADExporter.export_cad(shape, settings.OUTPUT_DIR / job_id, file_format))
             if path.exists() and path.stat().st_size > 0:
                 outputs[file_format] = str(path)
-    except ImportError:
-        store.append_log(job_id, "CadQuery is not installed; generated an editable .py script only.")
-    except Exception as exc:
-        logger.warning("Solid export failed for job %s: %s", job_id, exc)
-        store.append_log(job_id, "Solid export was skipped because the reconstructed feature set was invalid.")
+    except (ImportError, Exception) as exc:
+        store.append_log(job_id, f"CadQuery solid export notice ({type(exc).__name__}); generating lightweight 3D mesh for web simulation viewer.")
+        try:
+            from app.cad.mesh_fallback import MeshFallbackGenerator
+            stl_path = settings.OUTPUT_DIR / f"{job_id}.stl"
+            MeshFallbackGenerator().generate_stl(primitives, features, inferred_3d, stl_path)
+            if stl_path.exists() and stl_path.stat().st_size > 0:
+                outputs["stl"] = str(stl_path)
+                store.append_log(job_id, "Generated 3D mesh simulation output for interactive viewport.")
+        except Exception as fallback_exc:
+            logger.warning("Fallback STL generation failed for job %s: %s", job_id, fallback_exc)
 
     return outputs
 
