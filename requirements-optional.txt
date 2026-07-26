@@ -1,5 +1,5 @@
 # Install these only when enabling the matching integration.
-paddleocr>=2.7.0 ; python_version < "3.12"
+paddleocr>=3.7.0 ; python_version < "3.12"
 paddlepaddle>=2.5.2 ; python_version < "3.12"
 ultralytics>=8.0.0
 pywin32>=306 ; sys_platform == "win32"
